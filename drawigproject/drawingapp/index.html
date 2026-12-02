@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JavaScript Drawing Application</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #eef2f7;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 30px 15px;
+    }
+
+    h1 {
+      color: #1e3c72;
+      margin-bottom: 20px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: center;
+      justify-content: center;
+      background: #1e3c72;
+      color: #ffffff;
+      padding: 15px 20px;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+
+    .toolbar label {
+      font-weight: 600;
+    }
+
+    select,
+    input[type="number"] {
+      padding: 6px 10px;
+      border-radius: 6px;
+      border: none;
+      font-size: 15px;
+    }
+
+    input[type="number"] {
+      width: 60px;
+    }
+
+    input[type="color"] {
+      width: 40px;
+      height: 32px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button {
+      padding: 8px 18px;
+      background: #e53935;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background: #ef5350;
+    }
+
+    canvas {
+      background: #ffffff;
+      border: 3px solid #1e3c72;
+      border-radius: 8px;
+      cursor: crosshair;
+      max-width: 100%;
+    }
+
+    .hint {
+      margin-top: 12px;
+      color: #555555;
+    }
+
+    footer {
+      margin-top: 20px;
+      color: #1e3c72;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>JavaScript Drawing Application</h1>
+
+  <div class="toolbar">
+    <label for="shape">Shape:</label>
+    <select id="shape">
+      <option value="line">Line</option>
+      <option value="rectangle">Rectangle</option>
+      <option value="circle">Circle</option>
+    </select>
+
+    <label for="color">Color:</label>
+    <input type="color" id="color" value="#1e3c72">
+
+    <label for="size">Width:</label>
+    <input type="number" id="size" value="3" min="1" max="20">
+
+    <button onclick="clearCanvas()">Clear</button>
+  </div>
+
+  <canvas id="canvas" width="800" height="500"></canvas>
+
+  <p class="hint">Press the mouse button, drag, and release to draw the selected shape.</p>
+
+  <footer>Designed by Your Name</footer>
+
+  <script>
+    // Get the canvas and its 2D drawing context
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    let startX, startY;
+    let isDrawing = false;
+    let savedImage;
+
+    // Convert the mouse position into canvas coordinates
+    function getPosition(event) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (event.clientX - rect.left) * (canvas.width / rect.width),
+        y: (event.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    // Draw the selected shape from (x1, y1) to (x2, y2)
+    function drawShape(x1, y1, x2, y2) {
+      const shape = document.getElementById("shape").value;
+      ctx.strokeStyle = document.getElementById("color").value;
+      ctx.lineWidth = document.getElementById("size").value;
+      ctx.beginPath();
+
+      if (shape === "line") {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      } else if (shape === "rectangle") {
+        ctx.strokeRect(x1, y1, x2 - x1, y2 - y1);
+      } else if (shape === "circle") {
+        const radius = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+        ctx.arc(x1, y1, radius, 0, 2 * Math.PI);
+        ctx.stroke();
+      }
+    }
+
+    // Mouse button pressed: save the starting point
+    canvas.addEventListener("mousedown", function (event) {
+      const pos = getPosition(event);
+      startX = pos.x;
+      startY = pos.y;
+      isDrawing = true;
+      savedImage = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    });
+
+    // Mouse moving: show a live preview of the shape
+    canvas.addEventListener("mousemove", function (event) {
+      if (!isDrawing) return;
+      const pos = getPosition(event);
+      ctx.putImageData(savedImage, 0, 0);
+      drawShape(startX, startY, pos.x, pos.y);
+    });
+
+    // Mouse button released: draw the final shape
+    canvas.addEventListener("mouseup", function (event) {
+      if (!isDrawing) return;
+      const pos = getPosition(event);
+      ctx.putImageData(savedImage, 0, 0);
+      drawShape(startX, startY, pos.x, pos.y);
+      isDrawing = false;
+    });
+
+    // Stop drawing if the mouse leaves the canvas
+    canvas.addEventListener("mouseleave", function () {
+      if (isDrawing) {
+        ctx.putImageData(savedImage, 0, 0);
+        isDrawing = false;
+      }
+    });
+
+    // Clear the whole canvas
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+  </script>
+
+</body>
+</html>
